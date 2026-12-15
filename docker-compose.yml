@@ -1,0 +1,33 @@
+# Local AWS. Ports are published on loopback only: Floci holds the Docker socket,
+# so anyone who can reach it can start containers on this machine.
+#
+# scripts/integration.py runs a second, temporary copy with other values for KB_STACK,
+# FLOCI_PORT and FLOCI_RDS_PORTS, so tests never touch the development stack.
+name: ${KB_STACK:-kb-local}
+
+services:
+  floci:
+    image: floci/floci:latest
+    stop_grace_period: 40s # lets Floci remove the Lambda and Postgres containers it started
+    ports:
+      - "127.0.0.1:${FLOCI_PORT:-4566}:4566"
+      - "127.0.0.1:${FLOCI_RDS_PORTS:-7001-7020}:7001-7020" # Postgres started by the RDS emulation
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_HOSTNAME: floci
+      # An HTTP API only fetches a Cognito pool's signing keys over HTTPS, and Floci's own address is
+      # private. HTTP keeps working on the same port.
+      FLOCI_TLS_ENABLED: "true"
+      FLOCI_SECURITY_ALLOW_PRIVATE_JWT_TARGETS: "true"
+      FLOCI_DOCKER_RESOURCE_NAMESPACE: ${KB_STACK:-kb-local}
+      FLOCI_SERVICES_DOCKER_NETWORK: ${KB_STACK:-kb-local}
+      FLOCI_SERVICES_UI_BIND_ADDRESS: 127.0.0.1
+      FLOCI_SERVICES_RDS_DEFAULT_POSTGRES_IMAGE: pgvector/pgvector:pg17
+      FLOCI_SERVICES_BEDROCK_RUNTIME_BACKEND: proxy
+      FLOCI_SERVICES_BEDROCK_RUNTIME_PROXY_URL: http://host.docker.internal:11434/v1
+      FLOCI_SERVICES_BEDROCK_RUNTIME_PROXY_DEFAULT_MODEL: ${CHAT_MODEL:-qwen3.5:9b}
+
+networks:
+  default:
+    name: ${KB_STACK:-kb-local}
