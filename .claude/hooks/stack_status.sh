@@ -7,3 +7,4 @@ probe "Floci :4566" http://localhost:4566/_floci/health
 probe "KB shim :4570" http://localhost:4570/health
 probe "Ollama :11434" http://127.0.0.1:11434/api/version
 echo "Start it with 'make local-up'. The KB shim does not exist until phase 2."
+python3 "$(dirname "$0")/integration_report.py"

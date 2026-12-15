@@ -14,7 +14,8 @@ brew install ollama node
 npm install -g aws-cdk
 make setup      # Python packages and local models
 make local-up   # start the local AWS stack
-make test
+make test               # unit tests
+make test-integration   # integration tests on a temporary Floci stack
 ```
 
 `make help` lists the other commands. No AWS account is needed for local work.
@@ -30,3 +31,7 @@ make test
 Open the repo in Claude Code and approve the `floci` MCP server when asked. The project settings point every AWS
 command at the local stack, and a hook blocks commands that would reach a real account. This guards against
 mistakes; it is not a security boundary.
+
+When a session ends, a hook starts a separate temporary Floci stack in the background, runs the integration tests
+and removes the stack. It starts Docker Desktop if needed. The next session opens with the result, and the log is
+in `.integration/last.log`. Set `KB_SKIP_INTEGRATION=1` to turn this off.

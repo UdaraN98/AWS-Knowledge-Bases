@@ -1,11 +1,11 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup ollama local-up local-down local-status test lint
+.PHONY: help setup ollama local-up local-down local-status test test-integration lint
 
 export CHAT_MODEL ?= qwen3.5:9b
 export EMBED_MODEL ?= qwen3-embedding:0.6b
 
 help: ## List the available commands
-	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
 
 setup: ollama ## Install Python packages and download the local models
 	uv sync
@@ -30,8 +30,11 @@ local-down: ## Stop the local AWS stack and drop its state
 local-status: ## Show what is running
 	@.claude/hooks/stack_status.sh
 
-test: ## Run the tests
-	uv run pytest -q
+test: ## Run the unit tests (fast, no containers)
+	uv run pytest tests/unit -q
+
+test-integration: ## Run the integration tests on a temporary Floci stack
+	uv run python scripts/integration.py
 
 lint: ## Check formatting and lint
 	uv run ruff format --check .

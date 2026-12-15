@@ -11,6 +11,8 @@ description: Start, reset, inspect and troubleshoot the local AWS stack (Floci, 
 | Start | `make local-up` |
 | Clean state, containers kept | `curl -X POST http://localhost:4566/_floci/state/reset` |
 | Clean state, full restart | `make local-down && make local-up` |
+| Integration tests | `make test-integration`; one test: `uv run python scripts/integration.py -- -k pgvector` |
+| Last background run | `.integration/last.json` and `.integration/last.log` |
 | Floci logs | `docker compose logs --tail 100 floci` |
 | Ollama logs | `tail -50 ~/.ollama/logs/kb-serve.log` |
 | Inspect resources | the `floci` MCP tools (`list_resources`, `get_resource`, `querySql`) |

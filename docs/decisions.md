@@ -25,6 +25,24 @@ space then needs no re-ingestion.
 
 Chosen by the project owner over Terraform/SAM and over Lambda-only or AgentCore Harness.
 
+## Integration tests run after each session, on their own stack
+
+`SessionEnd` hooks get about 1.5 seconds and cannot report back, so the hook starts a detached run and the next
+`SessionStart` reports it. The run uses a separate stack (`kb-itest`, port 4567) so it starts clean and cannot
+disturb the development stack or a session opened in the meantime.
+
+## Floci runs with TLS enabled
+
+Its HTTP APIs only fetch a Cognito pool's signing keys over HTTPS, and only from a private address when
+`FLOCI_SECURITY_ALLOW_PRIVATE_JWT_TARGETS` is set. Without both, every valid token is refused. Host tools keep
+using HTTP on the same port.
+
 ## Phase 1 results
 
-Not run yet.
+| Check | Result |
+|---|---|
+| pgvector through Floci's Data API | Works, with the table and indexes AWS documents |
+| Tool calls by `qwen3.5:9b` through Floci `Converse` | One tool round trip works. Longer conversations not tested |
+| HTTP API accepts Floci's Cognito tokens and refuses bad ones | Works, with TLS enabled (above) |
+| Lambda container reaches Floci | Works. Reaching the shim is tested once it exists |
+| CDK (Python) deploys to Floci | Not tested yet |

@@ -16,9 +16,14 @@
       "Bash(make local-down)",
       "Bash(make local-status)",
       "Bash(make test)",
+      "Bash(make test-integration)",
       "Bash(make lint)",
       "Bash(uv run pytest *)",
-      "Bash(uv run ruff *)"
+      "Bash(uv run ruff *)",
+      "Bash(grep -niE 'issuer|\"iss\"|`iss`|base-url|hostname')"
+    ],
+    "deny": [
+      "Read(~/.aws/credentials)"
     ],
     "ask": [
       "Bash(make aws-*)",
@@ -27,21 +32,65 @@
       "mcp__plugin_aws-core_aws-mcp__aws___get_presigned_url",
       "mcp__claude_ai_AWS_MCP__aws___run_script",
       "mcp__claude_ai_AWS_MCP__aws___get_presigned_url"
-    ],
-    "deny": ["Read(~/.aws/credentials)"]
+    ]
   },
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stack_status.sh", "timeout": 20 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stack_status.sh",
+            "timeout": 20
+          }
+        ]
+      }
     ],
     "PreToolUse": [
-      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard_aws.py", "timeout": 10 }] }
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard_aws.py",
+            "timeout": 10
+          }
+        ]
+      }
     ],
     "PostToolUse": [
-      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format_python.sh", "timeout": 20 }] }
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format_python.sh",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/integration_on_end.py",
+            "timeout": 5
+          }
+        ]
+      }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/test_on_stop.sh", "timeout": 120 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/test_on_stop.sh",
+            "timeout": 120
+          }
+        ]
+      }
     ]
   }
 }

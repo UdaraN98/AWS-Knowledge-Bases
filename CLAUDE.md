@@ -6,8 +6,12 @@ far: @docs/decisions.md.
 
 ## Commands
 
-`make help` lists everything. Daily use: `make local-up`, `make local-status`, `make test`, `make lint`,
-`make local-down`. Use `uv` for Python; never `pip`.
+`make help` lists everything. Daily use: `make local-up`, `make local-status`, `make test` (unit tests),
+`make test-integration`, `make lint`, `make local-down`. Use `uv` for Python; never `pip`.
+
+Integration tests run on their own temporary Floci stack (port 4567), so they never touch the development stack.
+They also run in the background when a session ends; the next session starts with the result. If that reports a
+failure, tell the user before starting other work.
 
 ## Environments
 
@@ -33,5 +37,6 @@ far: @docs/decisions.md.
 - One phase per branch, and do not start a phase until the previous gate passes.
 - Write the failing test first. Changes to auth, filters, SQL or agent tools need an access test and a review
   by the `access-reviewer` agent.
-- Done means `make test` and `make lint` pass and the change was exercised against the local stack.
+- Done means `make test`, `make test-integration` and `make lint` pass. New use of an AWS service needs an
+  integration test.
 - Record choices that a later reader would question in `docs/decisions.md`.
