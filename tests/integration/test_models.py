@@ -6,6 +6,8 @@ import pytest
 import requests
 from conftest import CHAT_MODEL, EMBED_MODEL, OLLAMA, require_model
 
+pytestmark = pytest.mark.model
+
 # Any Bedrock model ID works locally: Floci sends them all to the configured Ollama model.
 MODEL_ID = "us.anthropic.claude-local-test"
 SEARCH_TOOL = {

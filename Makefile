@@ -33,8 +33,8 @@ local-status: ## Show what is running
 test: ## Run the unit tests (fast, no containers)
 	uv run pytest tests/unit -q
 
-test-integration: ## Run the integration tests on a temporary Floci stack
-	uv run python scripts/integration.py
+test-integration: ## Run the integration tests on a temporary Floci stack (PYTEST_ARGS="-k name")
+	uv run python scripts/integration.py -- $(PYTEST_ARGS)
 
 lint: ## Check formatting and lint
 	uv run ruff format --check .

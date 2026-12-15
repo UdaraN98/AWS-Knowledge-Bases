@@ -9,6 +9,7 @@ import argparse
 import fcntl
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -93,7 +94,8 @@ def start_stack(env: dict[str, str]) -> None:
         run("docker", "desktop", "start", "--detach", env=env)
         if not wait_until(lambda: docker_ready(env), DOCKER_START_SECONDS):
             raise NotRun("Docker did not start")
-    run("make", "ollama", env=env)  # tests that need a model skip themselves without it
+    if shutil.which("ollama", path=env["PATH"]):  # without it, the model tests skip themselves
+        run("make", "ollama", env=env)
     remove_stack(env)  # a previous run may have been interrupted
     if run("docker", "compose", "up", "-d", "--quiet-pull", env=env).returncode != 0:
         raise NotRun("the Floci stack did not start")
@@ -172,6 +174,8 @@ def main() -> int:
         raise
     finally:
         if docker_ready(env):
+            with (STATE / "floci.log").open("w") as log:
+                run("docker", "compose", "logs", "--no-color", env=env, stdout=log, stderr=subprocess.STDOUT)
             remove_stack(env)
         print(f"Finished in {time.monotonic() - clock:.0f}s")
     return code

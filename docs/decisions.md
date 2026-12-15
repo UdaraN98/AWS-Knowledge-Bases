@@ -31,6 +31,12 @@ Chosen by the project owner over Terraform/SAM and over Lambda-only or AgentCore
 `SessionStart` reports it. The run uses a separate stack (`kb-itest`, port 4567) so it starts clean and cannot
 disturb the development stack or a session opened in the meantime.
 
+## CI leaves out the model tests
+
+GitHub's hosted runners have no GPU, and the chat model is about 7 GB. CI runs everything except tests marked
+`model`; those run locally, including after each session. The integration job uses an ARM runner because the
+Lambda functions are built for arm64.
+
 ## Floci runs with TLS enabled
 
 Its HTTP APIs only fetch a Cognito pool's signing keys over HTTPS, and only from a private address when

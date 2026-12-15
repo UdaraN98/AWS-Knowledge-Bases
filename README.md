@@ -26,6 +26,11 @@ make test-integration   # integration tests on a temporary Floci stack
 | Our Knowledge Base shim, port 4570 (phase 2) | Bedrock Knowledge Bases |
 | [Ollama](https://ollama.com), port 11434 | Claude and Titan models |
 
+## Continuous integration
+
+Pull requests run lint, unit tests and the integration tests on GitHub Actions. Tests that need a local model are
+left out there, so run `make test-integration` before you open a pull request.
+
 ## Working with Claude Code
 
 Open the repo in Claude Code and approve the `floci` MCP server when asked. The project settings point every AWS

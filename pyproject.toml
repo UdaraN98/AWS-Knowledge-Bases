@@ -20,6 +20,8 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "--strict-markers"
+markers = ["model: needs Ollama and the local models, so CI leaves it out"]
 
 [tool.ruff]
 line-length = 110

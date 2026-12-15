@@ -39,4 +39,6 @@ failure, tell the user before starting other work.
   by the `access-reviewer` agent.
 - Done means `make test`, `make test-integration` and `make lint` pass. New use of an AWS service needs an
   integration test.
+- Pull requests follow `.github/pull_request_template.md`. `gh pr create --body` skips the template, so read it and
+  fill in every section yourself, including assumptions and what was not tested. Update it when the PR changes.
 - Record choices that a later reader would question in `docs/decisions.md`.
