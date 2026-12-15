@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup ollama local-up local-down local-status test test-integration lint
+.PHONY: help setup hooks ollama local-up local-down local-status test test-integration lint
 
 export CHAT_MODEL ?= qwen3.5:9b
 export EMBED_MODEL ?= qwen3-embedding:0.6b
@@ -7,10 +7,13 @@ export EMBED_MODEL ?= qwen3-embedding:0.6b
 help: ## List the available commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
 
-setup: ollama ## Install Python packages and download the local models
+setup: hooks ollama ## Install Python packages, Git hooks and the local models
 	uv sync
 	ollama pull $(EMBED_MODEL)
 	ollama pull $(CHAT_MODEL)
+
+hooks: ## Turn on the Git hook that refuses pushes to main
+	git config core.hooksPath .githooks
 
 ollama: ## Start Ollama on the Mac (Docker on macOS cannot use the GPU)
 	@curl -sf -m 2 http://127.0.0.1:11434/api/version >/dev/null || { \

@@ -26,6 +26,11 @@ make test-integration   # integration tests on a temporary Floci stack
 | Our Knowledge Base shim, port 4570 (phase 2) | Bedrock Knowledge Bases |
 | [Ollama](https://ollama.com), port 11434 | Claude and Titan models |
 
+## Contributing
+
+Work on a branch and open a pull request. `make setup` turns on a Git hook that refuses pushes to `main`; run
+`make hooks` to turn on only that. Claude Code has its own hook that also stops it from skipping the Git one.
+
 ## Continuous integration
 
 Pull requests run lint, unit tests and the integration tests on GitHub Actions. Tests that need a local model are
