@@ -1,0 +1,37 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# CDK and Node
+cdk.out/
+node_modules/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials
+
+# Local data and logs
+*.log
+/data/
+/tmp/
+
+# Personal Claude Code settings (the shared ones in .claude/ are committed)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# macOS and editors
+.DS_Store
+.idea/
+.vscode/

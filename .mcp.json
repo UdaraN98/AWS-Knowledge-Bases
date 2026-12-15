@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "floci": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-e", "FLOCI_CLOUD=aws", "--add-host=host.docker.internal:host-gateway", "floci/floci-mcp"]
+    }
+  }
+}

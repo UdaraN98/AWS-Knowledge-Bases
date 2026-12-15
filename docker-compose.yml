@@ -1,0 +1,24 @@
+# Local AWS. Ports are published on loopback only: Floci holds the Docker socket,
+# so anyone who can reach it can start containers on this machine.
+name: kb-local
+
+services:
+  floci:
+    image: floci/floci:latest
+    ports:
+      - "127.0.0.1:4566:4566"
+      - "127.0.0.1:7001-7020:7001-7020" # Postgres started by the RDS emulation
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_HOSTNAME: floci
+      FLOCI_SERVICES_DOCKER_NETWORK: kb-local
+      FLOCI_SERVICES_UI_BIND_ADDRESS: 127.0.0.1
+      FLOCI_SERVICES_RDS_DEFAULT_POSTGRES_IMAGE: pgvector/pgvector:pg17
+      FLOCI_SERVICES_BEDROCK_RUNTIME_BACKEND: proxy
+      FLOCI_SERVICES_BEDROCK_RUNTIME_PROXY_URL: http://host.docker.internal:11434/v1
+      FLOCI_SERVICES_BEDROCK_RUNTIME_PROXY_DEFAULT_MODEL: ${CHAT_MODEL:-qwen3.5:9b}
+
+networks:
+  default:
+    name: kb-local
