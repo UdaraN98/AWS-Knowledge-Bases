@@ -1,6 +1,6 @@
 ---
 name: access-reviewer
-description: Read-only security review of changes that touch authentication, retrieval filters, SQL, ingestion metadata or agent tools. Use before merging such a change.
+description: Read-only security review of changes that touch authentication, retrieval filters, SQL, ingestion metadata, document routing or agent tools. Use before merging such a change.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -14,10 +14,15 @@ Check that:
   model output;
 - every `Retrieve` call uses the filter from `build_access_filter()`, returns nothing for a caller without
   spaces, and checks returned chunks against the allowed spaces;
+- returned chunks are also checked against the `documents` table, so a document that was deleted or moved to
+  another space is not returned while its old chunks wait for the next sync;
 - filters use only `equals`, `in` and `andAll`;
 - every query on documents is limited by space membership, and writes check the role;
 - SQL uses bound parameters;
-- ingestion takes `space_id` from the database record, not from the client;
+- ingestion takes `space_id` from the database record, not from the client, the uploaded file or the router, and
+  clients cannot upload a `.metadata.json` file or write to a profile's S3 prefix;
+- the router's answer is accepted only if it is one of our profiles, changes nothing but the profile, and the
+  request to it contains no file name, user or space;
 - tools that change data require user confirmation, and document text cannot trigger them;
 - errors and logs do not reveal other users' documents, tokens or document text.
 

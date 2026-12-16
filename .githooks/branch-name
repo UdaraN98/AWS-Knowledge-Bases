@@ -1,0 +1,20 @@
+#!/bin/sh
+# Check a branch name against the branching template. The only place the rule is written as code;
+# the start-branch skill explains it. Used by .githooks/pre-push and .claude/hooks/guard_main.py.
+name=$1
+description=${name#*/}
+if printf '%s\n' "$name" | LC_ALL=C grep -Eqx '(feature|fix|docs|chore|spike)/[a-z0-9]+(-[a-z0-9]+)*' &&
+  [ ${#description} -le 50 ]; then
+  exit 0
+fi
+cat >&2 <<EOF
+'$name' does not follow the branching template. Use <type>/<short-description>, with lowercase letters,
+digits and single hyphens, and at most 50 characters after the slash. Types:
+  feature/  new behaviour (phase work: feature/phase-2-kb-shim)
+  fix/      bug fixes
+  docs/     documentation, plan and decisions only
+  chore/    tooling, CI, hooks, dependencies
+  spike/    experiments whose scripts are thrown away
+Rename the current branch with: git branch -m <new-name>
+EOF
+exit 1

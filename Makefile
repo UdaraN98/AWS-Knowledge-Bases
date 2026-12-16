@@ -12,7 +12,7 @@ setup: hooks ollama ## Install Python packages, Git hooks and the local models
 	ollama pull $(EMBED_MODEL)
 	ollama pull $(CHAT_MODEL)
 
-hooks: ## Turn on the Git hook that refuses pushes to main
+hooks: ## Turn on the Git hook that protects main and checks branch names
 	git config core.hooksPath .githooks
 
 ollama: ## Start Ollama on the Mac (Docker on macOS cannot use the GPU)

@@ -21,6 +21,37 @@ pgvector is a project requirement.
 Access is decided by space membership in Postgres, and chunks only carry `space_id`. Changing who can see a
 space then needs no re-ingestion.
 
+## One data source per kind of document
+
+Bedrock fixes chunking when a data source is created; changing it replaces the data source. Manuals, notes, tables
+and scans need different chunking, so each has its own data source in one Knowledge Base. Profiles are versioned
+(`report-v1`): a change creates a new data source and re-ingests that profile's documents. All of them share one
+vector table, so the access filter covers them together.
+
+## An external decision model picks the profile
+
+Chosen by the project owner over rules, an LLM on Bedrock and a trained classifier. The model is Jev (TypeSafe
+AI), in early access since September 2026. It receives a short text sample and layout facts, never the file name.
+
+- Its answer is only a probability, so low confidence, errors and timeouts fall back to a default by file type.
+- It picks from our fixed list and never affects access. A wrong answer means worse search, not a leak.
+- The provider is chosen in Phase 1 and must offer no-retention and no-training. If none does, we use rules only.
+
+## S3 sync instead of direct ingestion
+
+Each data source reads one S3 prefix, and ingestion jobs copy changes into Postgres. S3 is then the one record of
+what should be indexed, and a full sync repairs a lost event. The alternative, `IngestKnowledgeBaseDocuments`,
+indexes sooner but has nothing to repair from.
+
+The cost is delay: deleted or moved documents stay searchable until the next sync. Search results are therefore
+also checked against the `documents` table.
+
+## Cloud deployment is automatic, into an existing account
+
+Chosen by the project owner over an approval step and over a separate account. It starts in Phase 5: merging to
+`main` deploys. Nobody reviews the infrastructure change at that point, so the job refuses to delete or replace
+anything that holds data, and its role is limited to this project's resources.
+
 ## CDK in Python, agent on AgentCore Runtime
 
 Chosen by the project owner over Terraform/SAM and over Lambda-only or AgentCore Harness.
@@ -43,6 +74,13 @@ Its HTTP APIs only fetch a Cognito pool's signing keys over HTTPS, and only from
 `FLOCI_SECURITY_ALLOW_PRIVATE_JWT_TARGETS` is set. Without both, every valid token is refused. Host tools keep
 using HTTP on the same port.
 
+## Branch names are enforced by hooks
+
+Branches are `<type>/<short-description>`; the `start-branch` skill has the details. The rule is code in one place,
+`.githooks/branch-name`. The Git hook applies it to every push, and the Claude hook when a branch is created, so a
+bad name is caught before there is work on it. GitHub does not check names, so branches made on its website are
+not covered.
+
 ## Phase 1 results
 
 | Check | Result |
@@ -52,3 +90,6 @@ using HTTP on the same port.
 | HTTP API accepts Floci's Cognito tokens and refuses bad ones | Works, with TLS enabled (above) |
 | Lambda container reaches Floci | Works. Reaching the shim is tested once it exists |
 | CDK (Python) deploys to Floci | Not tested yet |
+| S3 data source per profile, synced into Aurora | Not tested yet; needs real AWS |
+| Jev provider and its data terms | Not chosen yet |
+| Data sources allowed per customer-managed Knowledge Base | Limit not found in the documentation yet |

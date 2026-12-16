@@ -28,8 +28,19 @@ make test-integration   # integration tests on a temporary Floci stack
 
 ## Contributing
 
-Work on a branch and open a pull request. `make setup` turns on a Git hook that refuses pushes to `main`; run
-`make hooks` to turn on only that. Claude Code has its own hook that also stops it from skipping the Git one.
+Start a branch from the latest `main` and open a pull request. Name it `<type>/<short-description>`, in lowercase
+with hyphens:
+
+| Type | For | Example |
+|---|---|---|
+| `feature/` | New behaviour | `feature/phase-2-kb-shim` |
+| `fix/` | Bug fixes | `fix/sync-job-conflict` |
+| `docs/` | Documentation only | `docs/routing-plan` |
+| `chore/` | Tooling, CI, dependencies | `chore/update-ruff` |
+| `spike/` | Experiments whose scripts are thrown away | `spike/phase-1-cdk-floci` |
+
+`make setup` turns on a Git hook that refuses pushes to `main` and to branches with other names; run `make hooks` to
+turn on only that. Claude Code has its own hook that also stops it from skipping the Git one.
 
 ## Continuous integration
 
