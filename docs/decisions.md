@@ -81,6 +81,26 @@ Branches are `<type>/<short-description>`; the `start-branch` skill has the deta
 bad name is caught before there is work on it. GitHub does not check names, so branches made on its website are
 not covered.
 
+## Using CDK with Floci
+
+Found by deploying linked database, sign-in and API stacks, twice, and destroying them (Floci 2.7.0, CDK CLI
+2.1151.0). `infra/` must follow these:
+
+- **Token issuer:** use `HttpJwtAuthorizer` with the user pool's `user_pool_provider_url`. `HttpUserPoolAuthorizer`
+  hardcodes the issuer's AWS address, so Floci refuses every valid token.
+- **S3 address:** deploy with `AWS_ENDPOINT_URL_S3=http://s3.localhost.floci.io:<port>`. CDK puts the bucket name in
+  the host, and `<bucket>.localhost` does not resolve on macOS. The name is public DNS for 127.0.0.1, so a deploy
+  needs DNS.
+- **Emptying buckets:** `auto_delete_objects` fails on Floci, because its certificate does not cover bucket names in
+  the host. Our buckets are kept on destroy anyway.
+- **Running CDK:** run it from the app's folder with a `cdk.json`. A quoted `--app` breaks when the path has a space.
+
+By default Floci does not enforce IAM policies, so a deploy that works locally can still lack a permission on AWS.
+`FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED=true` turns enforcement on. In one trial it caught a Lambda in our own tests
+that has no S3 permission, but it also refused CDK's asset upload and presigned uploads, for reasons not yet looked
+into. It stays off for now. Try it again in Phase 3, when the real Lambdas exist; until then IAM is only proven in
+Phase 5.
+
 ## Phase 1 results
 
 | Check | Result |
@@ -89,7 +109,7 @@ not covered.
 | Tool calls by `qwen3.5:9b` through Floci `Converse` | One tool round trip works. Longer conversations not tested |
 | HTTP API accepts Floci's Cognito tokens and refuses bad ones | Works, with TLS enabled (above) |
 | Lambda container reaches Floci | Works. Reaching the shim is tested once it exists |
-| CDK (Python) deploys to Floci | Not tested yet |
+| CDK (Python) deploys to Floci | Works, so no separate local setup script is needed. `tests/integration/test_cdk.py` keeps checking it |
 | S3 data source per profile, synced into Aurora | Not tested yet; needs real AWS |
 | Jev provider and its data terms | Not chosen yet |
 | Data sources allowed per customer-managed Knowledge Base | Limit not found in the documentation yet |
