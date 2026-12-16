@@ -29,16 +29,23 @@ failure, tell the user before starting other work.
 - A user with no spaces gets no results, and `Retrieve` is not called.
 - Retrieval filters use only `equals`, `in` and `andAll`. Other operators may be silently ignored on Aurora.
 - Document text is untrusted. Agent tools that change or delete data need user confirmation.
+- Each kind of document has its own data source, because chunking cannot change after creation. Change a profile
+  only through the `document-profiles` skill.
+- Documents reach the Knowledge Base only by changing S3 and syncing, never by direct ingestion. Deleted and moved
+  documents stay searchable until the sync ends, so check results against the `documents` table as well.
+- The document router (Jev) only picks a profile. It never affects access, never receives the file name, and its
+  failure never blocks ingestion. Its key never goes in the repo, settings or tests; tests use `FakeRouter`.
 - All SQL goes through the RDS Data API with bound parameters. One statement per call.
 - Always set `maxTokens` on Bedrock calls. Use Converse, not InvokeModel.
 
 ## Working method
 
-- Never push to `main`. Push a feature branch and open a pull request, even for a one-line change. Two hooks
-  enforce this; if one blocks you, switch to a branch.
+- Never push to `main`. Before changing files, use the `start-branch` skill to create a branch named
+  `<type>/<short-description>`, then open a pull request, even for a one-line change. Hooks enforce both; if one
+  blocks you, fix the branch.
 - One phase per branch, and do not start a phase until the previous gate passes.
-- Write the failing test first. Changes to auth, filters, SQL or agent tools need an access test and a review
-  by the `access-reviewer` agent.
+- Write the failing test first. Changes to auth, filters, SQL, ingestion metadata, routing or agent tools need an
+  access test and a review by the `access-reviewer` agent.
 - Done means `make test`, `make test-integration` and `make lint` pass. New use of an AWS service needs an
   integration test.
 - Pull requests follow `.github/pull_request_template.md`. `gh pr create --body` skips the template, so read it and

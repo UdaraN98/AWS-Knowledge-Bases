@@ -149,4 +149,4 @@ def test_git_hook_protects_main_for_everyone(repo):
         assert "do not push to main" in result.stderr
     assert git(repo, "ls-remote", "origin", "refs/heads/main").stdout == before
 
-    assert git(repo, "push", "origin", "HEAD:feature", check=False).returncode == 0
+    assert git(repo, "push", "origin", "HEAD:feature/ok", check=False).returncode == 0

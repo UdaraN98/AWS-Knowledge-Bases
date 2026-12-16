@@ -44,8 +44,9 @@ For AI agents and people. Write for a reviewer who has not seen your conversatio
 
 <!-- What could go wrong, who would notice, and how to undo it. -->
 
-- [ ] Touches sign-in, access filters, SQL, ingestion metadata or agent tools. If so, `access-reviewer` was run
+- [ ] Touches sign-in, access filters, SQL, ingestion metadata, routing or agent tools. If so, `access-reviewer` was run
       and its findings are listed here.
+- [ ] Changes document routing or a profile's chunking. If so, say which documents must be ingested again.
 - [ ] Changes AWS resources, permissions or cost.
 - [ ] Adds or upgrades a dependency, image or GitHub Action.
 
