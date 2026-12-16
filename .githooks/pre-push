@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuse pushes to main, whoever or whatever runs them. Git passes the real destination of every ref on
+# stdin, so this cannot be fooled by how the command was written. Enabled by `make hooks`.
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "Blocked: do not push to main. Push a feature branch and open a pull request." >&2
+    exit 1
+  fi
+done
+exit 0

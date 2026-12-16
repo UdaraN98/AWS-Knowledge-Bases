@@ -34,6 +34,8 @@ failure, tell the user before starting other work.
 
 ## Working method
 
+- Never push to `main`. Push a feature branch and open a pull request, even for a one-line change. Two hooks
+  enforce this; if one blocks you, switch to a branch.
 - One phase per branch, and do not start a phase until the previous gate passes.
 - Write the failing test first. Changes to auth, filters, SQL or agent tools need an access test and a review
   by the `access-reviewer` agent.
