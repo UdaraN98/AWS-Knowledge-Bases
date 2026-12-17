@@ -9,6 +9,8 @@ description: Start, reset, inspect and troubleshoot the local AWS stack (Floci, 
 |---|---|
 | Status | `make local-status` |
 | Start | `make local-up` |
+| Deploy the app, demo user and Postman environment | `make local-deploy` (again after any reset) |
+| Try every API request | `make test-postman` |
 | Clean state, containers kept | `curl -X POST http://localhost:4566/_floci/state/reset` |
 | Clean state, full restart | `make local-down && make local-up` |
 | Integration tests | `make test-integration`; one test: `make test-integration PYTEST_ARGS="-k pgvector"` |

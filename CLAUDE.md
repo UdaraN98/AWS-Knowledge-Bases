@@ -6,8 +6,8 @@ far: @docs/decisions.md.
 
 ## Commands
 
-`make help` lists everything. Daily use: `make local-up`, `make local-status`, `make test` (unit tests),
-`make test-integration`, `make lint`, `make local-down`. Use `uv` for Python; never `pip`.
+`make help` lists everything. Daily use: `make local-up`, `make local-deploy`, `make local-status`, `make test` (unit
+tests), `make test-integration`, `make lint`, `make local-down`. Use `uv` for Python; never `pip`.
 
 Integration tests run on their own temporary Floci stack (port 4567), so they never touch the development stack.
 They also run in the background when a session ends; the next session starts with the result. If that reports a
@@ -50,4 +50,5 @@ failure, tell the user before starting other work.
   integration test.
 - Pull requests follow `.github/pull_request_template.md`. `gh pr create --body` skips the template, so read it and
   fill in every section yourself, including assumptions and what was not tested. Update it when the PR changes.
+- A new or changed API route also changes `postman/local.postman_collection.json` and `docs/local-stack.md`.
 - Record choices that a later reader would question in `docs/decisions.md`.

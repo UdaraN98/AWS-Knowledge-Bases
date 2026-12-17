@@ -1,0 +1,421 @@
+{
+  "info": {
+    "name": "AWS Knowledge Bases (local)",
+    "description": "Tests what runs on the local stack today. Run 'make local-up' and 'make local-deploy' first, then import this file and local.postman_environment.json, and select that environment.\n\nThe API here is a small test app. The document API (spaces, documents, search) arrives in phase 3 and will be added then.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Local stack",
+      "item": [
+        {
+          "name": "Floci is running",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Floci is up\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{flociUrl}}/_floci/health",
+              "host": [
+                "{{flociUrl}}"
+              ],
+              "path": [
+                "_floci",
+                "health"
+              ]
+            },
+            "description": "Shows which AWS services Floci offers."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Sign in",
+      "item": [
+        {
+          "name": "Wrong password is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"No token is returned\", () => pm.expect(pm.response.json()).to.not.have.property(\"AuthenticationResult\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-amz-json-1.1"
+              },
+              {
+                "key": "X-Amz-Target",
+                "value": "AWSCognitoIdentityProviderService.InitiateAuth"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{flociUrl}}/",
+              "host": [
+                "{{flociUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "A wrong password must not give a token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ClientId\": \"{{clientId}}\",\n  \"AuthFlow\": \"USER_PASSWORD_AUTH\",\n  \"AuthParameters\": { \"USERNAME\": \"{{username}}\", \"PASSWORD\": \"wrong\" }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sign in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json().AuthenticationResult;",
+                  "pm.test(\"An access token is returned\", () => pm.expect(result.AccessToken).to.be.a(\"string\"));",
+                  "pm.environment.set(\"accessToken\", result.AccessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-amz-json-1.1"
+              },
+              {
+                "key": "X-Amz-Target",
+                "value": "AWSCognitoIdentityProviderService.InitiateAuth"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{flociUrl}}/",
+              "host": [
+                "{{flociUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "Signs in as the demo user through Cognito and saves the access token for the other requests. Run it again when the token expires.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ClientId\": \"{{clientId}}\",\n  \"AuthFlow\": \"USER_PASSWORD_AUTH\",\n  \"AuthParameters\": { \"USERNAME\": \"{{username}}\", \"PASSWORD\": \"{{password}}\" }\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Uploads",
+      "item": [
+        {
+          "name": "Upload a document",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"uploadName\", `postman-${Date.now()}.txt`);",
+                  "pm.collectionVariables.set(\"attempts\", 0);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "auth": {
+              "type": "awsv4",
+              "awsv4": [
+                {
+                  "key": "accessKey",
+                  "value": "test",
+                  "type": "string"
+                },
+                {
+                  "key": "secretKey",
+                  "value": "test",
+                  "type": "string"
+                },
+                {
+                  "key": "region",
+                  "value": "us-east-1",
+                  "type": "string"
+                },
+                {
+                  "key": "service",
+                  "value": "s3",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{flociUrl}}/{{bucket}}/incoming/{{uploadName}}",
+              "host": [
+                "{{flociUrl}}"
+              ],
+              "path": [
+                "{{bucket}}",
+                "incoming",
+                "{{uploadName}}"
+              ]
+            },
+            "description": "Puts a file in the folder that starts ingestion. S3 tells a queue, and a Lambda records the file in the database. In phase 3 the API will hand out a signed upload address instead.",
+            "body": {
+              "mode": "raw",
+              "raw": "Employees get 27 days of annual leave a year."
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List uploads",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const name = `incoming/${pm.collectionVariables.get(\"uploadName\")}`;",
+                  "const arrived = pm.response.code === 200 && pm.response.json().keys.includes(name);",
+                  "const attempts = Number(pm.collectionVariables.get(\"attempts\")) + 1;",
+                  "pm.collectionVariables.set(\"attempts\", attempts);",
+                  "",
+                  "if (pm.response.code === 200 && !arrived && attempts < 30) {",
+                  "  // Ingestion takes a few seconds. This only repeats in the collection runner.",
+                  "  setTimeout(() => {}, 2000);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "  pm.test(\"The upload reached the database\", () => pm.expect(arrived).to.be.true);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apiUrl}}/uploads",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "uploads"
+              ]
+            },
+            "description": "Lists what reached the database, as the signed-in user. When the whole collection runs, it repeats until the upload above arrives."
+          },
+          "response": []
+        },
+        {
+          "name": "No token is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{apiUrl}}/uploads",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "uploads"
+              ]
+            },
+            "description": "The API must refuse callers who are not signed in."
+          },
+          "response": []
+        },
+        {
+          "name": "Forged token is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}x",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{apiUrl}}/uploads",
+              "host": [
+                "{{apiUrl}}"
+              ],
+              "path": [
+                "uploads"
+              ]
+            },
+            "description": "A token that Cognito did not sign must not work."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Models",
+      "description": "Needs Ollama and the chat model ('make setup').",
+      "item": [
+        {
+          "name": "Ask the local model",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"chatModelEncoded\", encodeURIComponent(pm.environment.get(\"chatModel\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The model answers with text\", () => {",
+                  "  const text = pm.response.json().output.message.content.map((block) => block.text || \"\").join(\"\");",
+                  "  pm.expect(text.trim()).to.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{flociUrl}}/model/{{chatModelEncoded}}/converse",
+              "host": [
+                "{{flociUrl}}"
+              ],
+              "path": [
+                "model",
+                "{{chatModelEncoded}}",
+                "converse"
+              ]
+            },
+            "description": "The Bedrock Converse API, answered by Ollama on this machine. The model thinks before it answers, and that counts towards maxTokens. The first call loads the model and can take a minute.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messages\": [{ \"role\": \"user\", \"content\": [{ \"text\": \"In one short sentence, what is a knowledge base?\" }] }],\n  \"inferenceConfig\": { \"maxTokens\": 4096, \"temperature\": 0 }\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "uploadName",
+      "value": ""
+    },
+    {
+      "key": "attempts",
+      "value": "0"
+    }
+  ]
+}

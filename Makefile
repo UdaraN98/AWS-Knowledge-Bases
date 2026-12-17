@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup hooks ollama local-up local-down local-status test test-integration lint
+.PHONY: help setup hooks ollama local-up local-deploy local-down local-status test test-postman test-integration lint
 
 export CHAT_MODEL ?= qwen3.5:9b
 export EMBED_MODEL ?= qwen3-embedding:0.6b
@@ -27,6 +27,9 @@ local-up: ollama ## Start the local AWS stack
 	@for i in $$(seq 60); do curl -sf -m 2 http://localhost:4566/_floci/health >/dev/null && echo "Floci is ready" && exit 0; sleep 1; done; \
 	  echo "Floci did not start; run 'docker compose logs floci'"; exit 1
 
+local-deploy: ## Deploy the app to the local stack and write the Postman environment
+	uv run python scripts/local_deploy.py
+
 local-down: ## Stop the local AWS stack and drop its state
 	docker compose down
 
@@ -35,6 +38,9 @@ local-status: ## Show what is running
 
 test: ## Run the unit tests (fast, no containers)
 	uv run pytest tests/unit -q
+
+test-postman: ## Run the Postman collection against the deployed app (needs local-deploy and the chat model)
+	npx --yes newman@6.2.3 run postman/local.postman_collection.json -e postman/local.postman_environment.json
 
 test-integration: ## Run the integration tests on a temporary Floci stack (PYTEST_ARGS="-k name")
 	uv run python scripts/integration.py -- $(PYTEST_ARGS)
