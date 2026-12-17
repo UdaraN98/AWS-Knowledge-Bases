@@ -106,7 +106,7 @@ Phase 5.
 | Check | Result |
 |---|---|
 | pgvector through Floci's Data API | Works, with the table and indexes AWS documents |
-| Tool calls by `qwen3.5:9b` through Floci `Converse` | One tool round trip works. Longer conversations not tested |
+| Tool calls by `qwen3.5:9b` through Floci `Converse` | One tool round trip works. Longer conversations not tested. Thinking counts towards `maxTokens`: a one-sentence answer used 735 to over 1,024 tokens, and hitting the limit gives an empty answer |
 | HTTP API accepts Floci's Cognito tokens and refuses bad ones | Works, with TLS enabled (above) |
 | Lambda container reaches Floci | Works. Reaching the shim is tested once it exists |
 | CDK (Python) deploys to Floci | Works, so no separate local setup script is needed. `tests/integration/test_cdk.py` keeps checking it |

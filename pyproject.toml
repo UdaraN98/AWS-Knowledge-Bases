@@ -20,7 +20,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "scripts"]
 addopts = "--strict-markers"
 markers = ["model: needs Ollama and the local models, so CI leaves it out"]
 

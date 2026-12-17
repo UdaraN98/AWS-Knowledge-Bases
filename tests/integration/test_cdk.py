@@ -4,98 +4,57 @@ import json
 import os
 import shutil
 import subprocess
-import sys
-import time
-import uuid
-from pathlib import Path
-from urllib.parse import urlsplit
 
 import boto3
+import local_deploy
 import pytest
 import requests
-from conftest import wait_for
+from conftest import CHAT_MODEL, require_model, wait_for
 
-PROBE = Path(__file__).parent / "cdk_probe"
-CDK_CLI = "aws-cdk@2.1151.0"
-DEPLOY_SECONDS = 900
+NEWMAN = "newman@6.2.3"
 
 
-class Cdk:
-    def __init__(self, workspace: Path):
-        self.workspace = workspace
-        self.code = workspace / "functions"
-        shutil.copytree(PROBE / "functions", self.code, ignore=shutil.ignore_patterns("__pycache__"))
-        port = urlsplit(os.environ["AWS_ENDPOINT_URL"]).port
-        self.env = os.environ | {
-            # CDK puts the bucket name in the host, and only this public name resolves that way to 127.0.0.1.
-            "AWS_ENDPOINT_URL_S3": f"http://s3.localhost.floci.io:{port}",
-            "CDK_DISABLE_CLI_TELEMETRY": "true",
-            "PROBE_CODE": str(self.code),
-            "PATH": os.pathsep.join([str(Path(sys.executable).parent), os.environ["PATH"]]),
-        }
-
-    def __call__(self, *args: str) -> str:
-        command = ["npx", "--yes", CDK_CLI, *args, "--output", str(self.workspace / "out")]
-        started = time.monotonic()
-        result = subprocess.run(
-            [*command, "--no-notices", "--ci"],
-            cwd=PROBE,
-            env=self.env,
-            capture_output=True,
-            text=True,
-            timeout=DEPLOY_SECONDS,
-            check=False,
-        )
-        output = result.stdout + result.stderr
-        print(f"cdk {args[0]}: {time.monotonic() - started:.0f}s")
-        if result.returncode != 0:
-            pytest.fail(f"cdk {args[0]} failed:\n{output[-6000:]}", pytrace=False)
-        return output
-
-    def deploy(self) -> None:
-        self("deploy", "--all", "--require-approval", "never")
+@pytest.fixture(scope="session")
+def endpoint() -> str:
+    return os.environ["AWS_ENDPOINT_URL"]
 
 
 @pytest.fixture(scope="module")
-def cdk(tmp_path_factory):
-    cdk = Cdk(tmp_path_factory.mktemp("cdk"))
+def code(tmp_path_factory):
+    """A copy of the Lambda code, so a test can change it."""
+    copy = tmp_path_factory.mktemp("cdk") / "functions"
+    shutil.copytree(local_deploy.APP / "functions", copy, ignore=shutil.ignore_patterns("__pycache__"))
+    return copy
+
+
+@pytest.fixture(scope="module")
+def cdk(endpoint, code):
+    env = local_deploy.local_env(endpoint) | {"PROBE_CODE": str(code)}
+    return lambda *args: local_deploy.cdk(*args, env=env, output=code.parent / "out")
+
+
+@pytest.fixture(scope="module")
+def outputs(cdk, endpoint) -> dict[str, str]:
     cdk("bootstrap")
-    cdk.deploy()
-    yield cdk
+    cdk("deploy", "--all", "--require-approval", "never")
+    outputs = local_deploy.stack_outputs(endpoint)
+    yield outputs
     # CDK's own auto_delete_objects does not work on Floci: its function calls https://<bucket>.floci, which
     # Floci's certificate does not cover.
-    boto3.resource("s3").Bucket(stack_outputs()["Bucket"]).object_versions.delete()
+    boto3.resource("s3").Bucket(outputs["Bucket"]).object_versions.delete()
     cdk("destroy", "--all", "--force")
-    assert probe_stacks() == []
-
-
-def probe_stacks() -> list[dict]:
-    stacks = boto3.client("cloudformation").describe_stacks()["Stacks"]
-    return [s for s in stacks if s["StackName"].startswith("probe-")]
-
-
-def stack_outputs() -> dict[str, str]:
-    return {o["OutputKey"]: o["OutputValue"] for s in probe_stacks() for o in s.get("Outputs", [])}
+    assert local_deploy.stacks(endpoint) == []
 
 
 @pytest.fixture(scope="module")
-def outputs(cdk) -> dict[str, str]:
-    return stack_outputs()
-
-
-@pytest.fixture(scope="module")
-def call(outputs, aws):
-    cognito = aws("cognito-idp")
-    pool, password = outputs["PoolId"], f"Aa1!{uuid.uuid4().hex}"
-    cognito.admin_create_user(UserPoolId=pool, Username="ana", MessageAction="SUPPRESS")
-    cognito.admin_set_user_password(UserPoolId=pool, Username="ana", Password=password, Permanent=True)
-    token = cognito.initiate_auth(
+def call(outputs, endpoint, aws):
+    password = local_deploy.set_demo_password(endpoint, outputs)
+    token = aws("cognito-idp").initiate_auth(
         ClientId=outputs["ClientId"],
         AuthFlow="USER_PASSWORD_AUTH",
-        AuthParameters={"USERNAME": "ana", "PASSWORD": password},
+        AuthParameters={"USERNAME": local_deploy.DEMO_USER, "PASSWORD": password},
     )["AuthenticationResult"]["AccessToken"]
-    port = urlsplit(os.environ["AWS_ENDPOINT_URL"]).port
-    url = f"http://{outputs['ApiId']}.execute-api.localhost.floci.io:{port}/uploads"
+    url = f"{local_deploy.api_url(endpoint, outputs)}/uploads"
 
     def call(signed_in: bool = True) -> requests.Response:
         headers = {"Authorization": f"Bearer {token}"} if signed_in else {}
@@ -126,13 +85,13 @@ def test_upload_travels_through_every_stack(outputs, aws, call):
     assert keys == ["incoming/report.txt"]
 
 
-def test_second_deploy_updates_code_and_keeps_data(cdk, outputs, aws, call):
+def test_second_deploy_updates_code_and_keeps_data(cdk, code, outputs, aws, call):
     aws("s3").put_object(Bucket=outputs["Bucket"], Key="incoming/kept.txt", Body=b"text")
     wait_for(lambda: "incoming/kept.txt" in call().json()["keys"], "the upload to arrive", seconds=90)
 
-    handlers = cdk.code / "handlers.py"
+    handlers = code / "handlers.py"
     handlers.write_text(handlers.read_text().replace('VERSION = "v1"', 'VERSION = "v2"'))
-    cdk.deploy()
+    cdk("deploy", "--all", "--require-approval", "never")
 
     body = wait_for(lambda: (r := call().json())["version"] == "v2" and r, "the new code", seconds=60)
     assert "incoming/kept.txt" in body["keys"]
@@ -145,3 +104,29 @@ def test_generated_templates_protect_the_bucket(outputs, aws):
     assert s3.get_bucket_versioning(Bucket=bucket)["Status"] == "Enabled"
     policy = json.loads(s3.get_bucket_policy(Bucket=bucket)["Policy"])
     assert any(s["Effect"] == "Deny" for s in policy["Statement"])
+
+
+@pytest.fixture(scope="module")
+def newman(outputs, endpoint, tmp_path_factory):
+    environment = tmp_path_factory.mktemp("postman") / "environment.json"
+    password = local_deploy.set_demo_password(endpoint, outputs)
+    local_deploy.write_postman_environment(endpoint, outputs, password, environment)
+
+    def run(*folders: str) -> None:
+        command = ["npx", "--yes", NEWMAN, "run", str(local_deploy.COLLECTION), "-e", str(environment)]
+        for folder in folders:
+            command += ["--folder", folder]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
+        assert result.returncode == 0, result.stdout[-6000:] + result.stderr[-2000:]
+
+    return run
+
+
+def test_postman_collection(newman):
+    newman("1. Local stack", "2. Sign in", "3. Uploads")
+
+
+@pytest.mark.model
+def test_postman_model_request(newman):
+    require_model(CHAT_MODEL)
+    newman("4. Models")

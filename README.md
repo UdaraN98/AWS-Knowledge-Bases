@@ -54,10 +54,12 @@ account is needed.
 brew install ollama node
 make setup              # Python packages, Git hooks and local models
 make local-up           # start the local AWS stack
+make local-deploy       # deploy the app to it
 make test               # unit tests
 make test-integration   # integration tests on a temporary Floci stack
 ```
 
+[Running the system locally](docs/local-stack.md) explains the deployed app and how to test it with Postman.
 `make help` lists the other commands.
 
 | Local service | Stands in for |
@@ -72,9 +74,10 @@ Local answers show that the system works, not how good it is, because the local 
 
 | Path | Contents |
 |---|---|
-| `docs/` | Plan and decisions |
+| `docs/` | Plan, decisions and local guide |
+| `postman/` | Postman collection for the local API |
 | `tests/unit/`, `tests/integration/` | Tests; the integration tests run against Floci |
-| `scripts/integration.py` | Runs the integration tests on their own temporary stack |
+| `scripts/` | Local deployment, and the runner that gives integration tests their own temporary stack |
 | `docker-compose.yml` | The local AWS stack |
 | `CLAUDE.md`, `.claude/` | Rules, hooks, skills and a review agent for Claude Code |
 | `.githooks/`, `.github/` | Push and branch-name checks, CI, pull request template |
